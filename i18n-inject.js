@@ -8,6 +8,15 @@
   const DICT = __AGY_I18N_DICT__;
   const STORAGE_KEY = 'agy_ui_lang';
 
+  // Case-insensitive fallback map for multi-word or long UI labels (handles Title Case -> Sentence case updates)
+  const LOWER_EXACT = Object.create(null);
+  for (const [k, v] of Object.entries(DICT.exact || {})) {
+    const lk = k.toLowerCase();
+    if (!(lk in LOWER_EXACT)) {
+      LOWER_EXACT[lk] = v;
+    }
+  }
+
   const COMPILED_PATTERNS = (DICT.patterns || []).flatMap((p) => {
     try {
       return [{
@@ -90,7 +99,10 @@
     const [, lead, core, trail] = match;
     if (!core) return null;
     const normalized = core.replace(/\s+/g, ' ');
-    const exactHit = table[core] ?? table[normalized];
+    let exactHit = table[core] ?? table[normalized];
+    if (!exactHit && table === DICT.exact && (normalized.includes(' ') || normalized.length >= 8)) {
+      exactHit = LOWER_EXACT[normalized.toLowerCase()];
+    }
     if (exactHit) {
       return lead + exactHit + trail;
     }
